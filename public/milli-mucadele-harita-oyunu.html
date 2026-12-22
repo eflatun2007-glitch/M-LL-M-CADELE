@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Millî Mücadele Harita Oyunu</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; width: 100%;
+      font-family: "Trebuchet MS", "Segoe UI", ui-rounded, system-ui, -apple-system, sans-serif;
+      background: #edf3f9; color: #0f172a;
+      user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+      overflow-x: hidden;
+    }
+    button { cursor: pointer; font-family: inherit; touch-action: manipulation; border: none; }
+    .hidden { display: none !important; }
+    .app { height: 100vh; width: 100vw; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* Header */
+    .header {
+      background: #fff; border-bottom: 2px solid #cbd5e1;
+      padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-title { font-size: clamp(16px, 2.1vw, 24px); font-weight: 800; color: #1e3a5f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 44px; padding: 0 14px; border-radius: 12px;
+      font-weight: 800; font-size: 15px; transition: transform 120ms ease, background 120ms ease;
+    }
+    .btn:active { transform: translateY(2px); }
+    .btn-light { background: #f1f5f9; color: #0f172a; border: 2px solid #cbd5e1; }
+    .btn-navy { background: #1e3a5f; color: #fff; }
+    .btn-amber { background: #fef3c7; color: #78350f; border: 2px solid #f59e0b; }
+    .btn-emerald { background: #059669; color: #fff; box-shadow: 0 4px 0 #065f46; }
+    .btn-icon { width: 44px; padding: 0; }
+
+    /* Menu */
+    .menu-wrap {
+      flex: 1; overflow-y: auto; max-width: 1120px; width: 100%;
+      margin: 0 auto; padding: 28px 20px; display: flex; flex-direction: column; justify-content: center;
+    }
+    .menu-hero { text-align: center; margin-bottom: 26px; }
+    .menu-hero h1 { font-size: clamp(28px, 4vw, 46px); margin: 0 0 10px; color: #1e3a5f; line-height: 1.15; }
+    .menu-hero p { font-size: clamp(16px, 1.8vw, 21px); margin: 0; color: #334155; font-weight: 700; }
+    .menu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+    .level-card {
+      background: #fff; border: 3px solid #0284c7; border-radius: 22px; padding: 24px;
+      text-align: left; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+      transition: transform 140ms ease;
+    }
+    .level-card:hover { transform: translateY(-3px); }
+    .level-card:active { transform: translateY(2px); }
+    .level-num {
+      width: 52px; height: 52px; border-radius: 16px; color: #fff; font-size: 24px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .level-card h2 { margin: 0; font-size: 24px; color: #0f172a; line-height: 1.2; }
+    .level-card p { margin: 0; font-size: 16px; color: #475569; font-weight: 600; line-height: 1.4; }
+    .level-cta { font-size: 18px; font-weight: 800; }
+
+    /* Game Screen */
+    .info-bar {
+      background: #1e3a5f; color: #fff; padding: 6px 16px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      font-weight: 700; font-size: clamp(14px, 1.5vw, 17px);
+    }
+    .toast {
+      padding: 3px 12px; border-radius: 8px; font-weight: 800; font-size: 14px;
+      white-space: nowrap; animation: popIn 240ms ease forwards;
+    }
+    .toast-ok { background: #10b981; color: #fff; }
+    .toast-err { background: #e11d48; color: #fff; }
+
+    .stage-wrap {
+      flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px 12px; gap: 10px;
+    }
+    .map-box {
+      flex: 1.55; min-height: 0; background: #d6ebf7; border: 2px solid #7baed0;
+      border-radius: 18px; overflow: hidden; display: flex; align-items: center; justify-content: center;
+      box-shadow: inset 0 2px 6px rgba(15,23,42,0.08);
+    }
+    .map-box.compact { flex: 1.05; }
+    .map-box svg { width: 100%; height: 100%; display: block; }
+
+    .timeline-box {
+      flex-shrink: 0; background: #fff; border: 2px solid #fbbf24; border-radius: 16px;
+      padding: 10px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+    }
+    .tl-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .tl-slot {
+      min-height: 68px; border-radius: 12px; border: 3px dashed #94a3b8;
+      background: #f8fafc; padding: 6px; text-align: center;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-weight: 800; transition: transform 140ms ease, background 140ms ease;
+    }
+    .tl-slot.hover { background: #fef3c7; border-color: #d97706; border-style: solid; transform: scale(1.03); }
+    .tl-slot.filled { background: #ecfdf5; border-color: #059669; border-style: solid; color: #064e3b; }
+    .tl-slot small { color: #b45309; font-size: 12px; margin-bottom: 2px; }
+    .tl-face {
+      height: 50px; border-radius: 12px; border: 3px dashed #94a3b8; background: #fff;
+      display: flex; align-items: center; justify-content: center; font-size: 28px;
+      font-weight: 700; color: #94a3b8; transition: transform 140ms ease;
+    }
+    .tl-face.hover { background: #e0f2fe; border-color: #0284c7; border-style: solid; transform: scale(1.04); }
+    .tl-face.win { background: #d1fae5; border-color: #059669; border-style: solid; }
+    .tl-face.loss { background: #fef3c7; border-color: #d97706; border-style: solid; }
+    .tl-face.disabled { opacity: 0.45; background: #f1f5f9; }
+
+    .tray {
+      flex-shrink: 0; background: #fff; border: 2px solid #cbd5e1; border-radius: 16px;
+      padding: 10px 12px; min-height: 112px;
+      display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: 10px;
+    }
+    .card {
+      touch-action: none; cursor: grab; background: #f0f9ff; border: 3px solid #0284c7;
+      border-radius: 14px; padding: 10px 12px; box-shadow: 0 4px 0 #0369a1;
+      display: flex; flex-direction: column; justify-content: center;
+      min-height: 76px; min-width: 170px; flex: 1 1 180px; max-width: 260px;
+      transition: transform 140ms ease, opacity 140ms ease;
+    }
+    .card:active { cursor: grabbing; }
+    .card.selected { background: #fef3c7 !important; border-color: #d97706 !important; box-shadow: 0 4px 0 #b45309 !important; transform: translateY(-3px); }
+    .card.dragging { opacity: 0.25; }
+    .card.shake { animation: shake 360ms ease; border-color: #e11d48 !important; background: #ffe4e6 !important; }
+    .card-title { font-size: 16px; font-weight: 800; color: #0f172a; line-height: 1.2; }
+    .card-sub { font-size: 13px; font-weight: 600; color: #334155; margin-top: 3px; line-height: 1.25; }
+    .card-badge { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 2px; }
+    .card-face {
+      flex: 0 1 230px; flex-direction: row; align-items: center; gap: 12px; justify-content: center;
+      font-size: 18px;
+    }
+
+    .ghost {
+      position: fixed; z-index: 999; pointer-events: none;
+      transform: translate(-50%, -62%) scale(1.06) rotate(-1.5deg);
+      background: #fff; border: 4px solid #0284c7; border-radius: 16px;
+      padding: 10px 16px; box-shadow: 0 14px 28px rgba(15,23,42,0.28);
+      min-width: 170px; max-width: 260px; text-align: center;
+    }
+
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 1000; background: rgba(15,23,42,0.58);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal {
+      background: #fff; border: 4px solid #059669; border-radius: 26px; padding: 30px;
+      max-width: 490px; width: 100%; text-align: center;
+      box-shadow: 0 22px 48px rgba(0,0,0,0.3); animation: popIn 280ms ease forwards;
+    }
+    .modal h2 { font-size: 42px; color: #047857; margin: 10px 0 8px; }
+    .modal p { font-size: 20px; font-weight: 700; color: #1e293b; margin: 0 0 22px; }
+    .modal-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+    .confetti-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 980; }
+    .confetti-piece { position: absolute; top: -24px; animation: fall linear infinite; }
+    .burst-wrap { position: fixed; z-index: 970; pointer-events: none; }
+    .burst-check {
+      position: absolute; transform: translate(-50%, -50%); width: 46px; height: 46px;
+      border-radius: 50%; background: #10b981; color: #fff; border: 3px solid #fff;
+      display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 800;
+      animation: popIn 260ms ease forwards;
+    }
+    .burst-star {
+      position: absolute; left: 0; top: 0; font-size: 22px; color: #eab308;
+      animation: starBurst 650ms cubic-bezier(0.16,1,0.3,1) forwards;
+    }
+
+    @keyframes popIn { 0% { transform: scale(0.4); opacity: 0; } 70% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-10px); } 40% { transform: translateX(10px); } 60% { transform: translateX(-7px); } 80% { transform: translateX(7px); } }
+    @keyframes fall { 0% { transform: translateY(-20px) rotate(0deg); opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(105vh) rotate(680deg); opacity: 0; } }
+    @keyframes starBurst { 0% { transform: translate(-50%, -50%) scale(0.4); opacity: 1; } 100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.15); opacity: 0; } }
+    @keyframes flagWave { 0%,100% { transform: skewY(0deg); } 50% { transform: skewY(-3deg); } }
+    .flag-wave { animation: flagWave 1.8s ease-in-out infinite; transform-origin: left center; }
+    .progress-pill { font-size: 16px; font-weight: 800; color: #0f172a; font-variant-numeric: tabular-nums; padding: 0 6px; }
+  </style>
+</head>
+<body>
+  <div id="app" class="app">
+    <header class="header">
+      <div class="brand">
+        <svg viewBox="0 0 60 40" width="40" height="27" style="border-radius:4px;border:1px solid #fecaca;flex-shrink:0" aria-label="Türk Bayrağı">
+          <rect width="60" height="40" fill="#e30a17"/>
+          <circle cx="23" cy="20" r="10" fill="#fff"/>
+          <circle cx="26" cy="20" r="8" fill="#e30a17"/>
+          <polygon points="39,14.5 40.6,18.7 45.1,18.9 41.6,21.7 42.7,26 39,23.6 35.3,26 36.4,21.7 32.9,18.9 37.4,18.7" fill="#fff" transform="rotate(-14 39 20)"/>
+        </svg>
+        <span id="headerTitle" class="brand-title">Millî Mücadele Harita Oyunu</span>
+      </div>
+      <div class="header-actions">
+        <button id="btnMenu" class="btn btn-light hidden" type="button">Menü</button>
+        <span id="progressText" class="progress-pill hidden">0/7</span>
+        <button id="btnReset" class="btn btn-amber hidden" type="button">Sıfırla</button>
+        <button id="btnMute" class="btn btn-light btn-icon" type="button" title="Sesi Aç/Kapat" aria-label="Sesi Aç/Kapat">🔊</button>
+        <button id="btnFs" class="btn btn-navy" type="button">Tam Ekran</button>
+      </div>
+    </header>
+
+    <!-- Main Menu -->
+    <main id="menuView" class="menu-wrap">
+      <div class="menu-hero">
+        <h1>Kurtuluş Yolumuzu Haritada Keşfet</h1>
+        <p>Bir bölüm seç, kartları dokunup sürükleyerek doğru yerlere bırak.</p>
+      </div>
+      <div id="menuGrid" class="menu-grid"></div>
+    </main>
+
+    <!-- Active Game -->
+    <div id="gameView" class="hidden" style="flex:1;min-height:0;display:flex;flex-direction:column;">
+      <div class="info-bar">
+        <span id="instructionText"></span>
+        <span id="toastEl" class="toast hidden"></span>
+      </div>
+      <div class="stage-wrap">
+        <div id="mapBox" class="map-box">
+          <svg id="mapSvg" viewBox="0 0 1000 490" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+        <div id="timelineBox" class="timeline-box hidden"></div>
+        <div id="tray" class="tray"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="ghostLayer"></div>
+  <div id="confettiLayer" class="confetti-layer hidden"></div>
+  <div id="victoryModal" class="modal-bg hidden">
+    <div class="modal">
+      <svg viewBox="0 0 60 40" width="76" height="51" style="border-radius:8px;border:2px solid #fecaca;margin:0 auto 6px;display:block">
+        <rect width="60" height="40" fill="#e30a17"/>
+        <circle cx="23" cy="20" r="10" fill="#fff"/>
+        <circle cx="26" cy="20" r="8" fill="#e30a17"/>
+        <polygon points="39,14.5 40.6,18.7 45.1,18.9 41.6,21.7 42.7,26 39,23.6 35.3,26 36.4,21.7 32.9,18.9 37.4,18.7" fill="#fff" transform="rotate(-14 39 20)"/>
+      </svg>
+      <h2>Tebrikler!</h2>
+      <p id="victoryText"></p>
+      <div class="modal-btns">
+        <button id="btnNextLevel" class="btn btn-emerald" type="button" style="height:50px;padding:0 22px;font-size:18px;">Sonraki Bölüm →</button>
+        <button id="btnReplay" class="btn btn-amber" type="button" style="height:50px;padding:0 20px;font-size:17px;">Tekrar Oyna</button>
+        <button id="btnModalMenu" class="btn btn-light" type="button" style="height:50px;padding:0 18px;font-size:17px;">Ana Menü</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const THRACE_PATH = "M 94,92 L 118,82 L 148,79 L 168,87 L 184,102 L 199,115 L 204,126 L 196,133 L 172,135 L 144,142 L 118,153 L 92,166 L 81,175 L 74,168 L 79,153 L 92,144 L 86,125 L 88,105 Z";
+      const ANATOLIA_PATH = "M 210,124 L 222,126 L 246,121 L 272,121 L 304,116 L 336,102 L 365,88 L 396,76 L 429,72 L 462,74 L 486,69 L 504,76 L 522,94 L 548,110 L 578,118 L 612,126 L 648,132 L 682,132 L 712,134 L 745,127 L 774,114 L 792,106 L 812,118 L 838,112 L 864,122 L 886,144 L 892,164 L 908,182 L 934,196 L 948,208 L 936,228 L 926,258 L 932,292 L 942,324 L 948,348 L 928,358 L 894,352 L 860,350 L 824,356 L 788,358 L 752,366 L 714,368 L 678,366 L 640,368 L 604,376 L 578,388 L 568,412 L 552,424 L 534,422 L 526,400 L 526,384 L 504,372 L 476,374 L 448,386 L 422,404 L 394,420 L 372,418 L 346,404 L 318,384 L 292,370 L 276,378 L 262,400 L 242,414 L 218,408 L 194,394 L 168,388 L 142,390 L 124,380 L 144,366 L 134,352 L 114,344 L 106,326 L 114,308 L 98,296 L 84,284 L 104,274 L 106,256 L 92,240 L 82,226 L 74,206 L 82,188 L 96,180 L 122,172 L 148,166 L 174,162 L 198,160 L 218,150 L 206,138 Z";
+      const TUZ_GOLU = "M 408,248 C 420,246 426,256 424,268 C 420,276 410,278 404,270 C 400,260 402,250 408,248 Z";
+      const VAN_GOLU = "M 832,268 C 848,256 870,256 880,266 C 884,276 872,286 854,286 C 838,286 826,278 832,268 Z";
+      const BEYSEHIR = "M 294,296 C 304,292 310,300 308,309 C 304,315 294,314 292,306 Z";
+
+      const LEVELS = [
+        { id: 1, title: "Atatürk'ün Kurtuluş Yolculuğu", sub: "İstanbul'dan Ankara'ya 7 tarihi durağı sırayla haritaya yerleştir.", color: "#0284c7", dark: "#0369a1" },
+        { id: 2, title: "Cepheler, İşgalciler ve Komutanlar", sub: "Önce işgalcileri, sonra kahraman komutanları cephelere yerleştir.", color: "#dc2626", dark: "#b91c1c" },
+        { id: 3, title: "Kahramanını Şehrine Uğurla", sub: "İpuçlarını oku ve 7 kahramanı mücadele ettiği şehre taşı.", color: "#059669", dark: "#047857" },
+        { id: 4, title: "Batı Cephesi Savaşları", sub: "Savaşları sıraya diz, ardından sonuçlarına göre yüzleri yerleştir.", color: "#d97706", dark: "#b45309" }
+      ];
+
+      const L1_STOPS = [
+        { id: "istanbul", order: 1, city: "İstanbul", event: "Bandırma Vapuru ile yola çıktı", x: 207, y: 129, dx: -8, dy: -26, anchor: "end" },
+        { id: "samsun", order: 2, city: "Samsun", event: "19 Mayıs 1919'da ilk adım", x: 548, y: 112, dx: 10, dy: -28, anchor: "start" },
+        { id: "havza", order: 3, city: "Havza", event: "İlk genelge", x: 492, y: 145, dx: -28, dy: -16, anchor: "end" },
+        { id: "amasya", order: 4, city: "Amasya", event: "Kurtuluş yolu ilan edildi", x: 548, y: 175, dx: 30, dy: 4, anchor: "start" },
+        { id: "erzurum", order: 5, city: "Erzurum", event: "Vatan bölünmez bir bütündür", x: 781, y: 196, dx: 0, dy: -32, anchor: "middle" },
+        { id: "sivas", order: 6, city: "Sivas", event: "Cemiyetler birleşti", x: 598, y: 238, dx: 8, dy: 34, anchor: "middle" },
+        { id: "ankara", order: 7, city: "Ankara", event: "23 Nisan 1920'de BMM açıldı", x: 388, y: 196, dx: -26, dy: 30, anchor: "middle" }
+      ];
+
+      const L2_ZONES = [
+        { id: "bati", name: "Batı Cephesi", sub: "İzmir çevresi", cx: 175, cy: 266, fill: "rgba(220,38,38,.22)", stroke: "#b91c1c", path: "M 102,218 C 145,198 228,200 248,238 C 266,274 244,328 190,334 C 138,340 88,318 82,272 C 78,242 84,226 102,218 Z", reqCmd: true, occ: "Yunanlılar", cmd: "Albay İsmet Bey ve Atatürk" },
+        { id: "antalya", name: "Antalya-Burdur", sub: "Güneybatı Anadolu", cx: 312, cy: 356, fill: "rgba(217,119,6,.24)", stroke: "#b45309", path: "M 232,332 C 276,312 362,318 390,348 C 408,368 386,408 326,410 C 268,412 214,394 210,362 C 208,348 216,338 232,332 Z", reqCmd: false, occ: "İtalyanlar", note: "İtalyanlar savaşmadan çekildi" },
+        { id: "guney", name: "Güney Cephesi", sub: "Maraş · Antep · Urfa", cx: 604, cy: 344, fill: "rgba(37,99,235,.22)", stroke: "#1d4ed8", path: "M 498,322 C 556,294 676,296 708,328 C 728,348 708,390 638,398 C 566,406 490,398 478,366 C 470,344 478,332 498,322 Z", reqCmd: true, occ: "Fransızlar", cmd: "Kuvâ-yı Millîye" },
+        { id: "dogu", name: "Doğu Cephesi", sub: "Erzurum · Kars", cx: 822, cy: 194, fill: "rgba(124,58,237,.20)", stroke: "#6d28d9", path: "M 730,148 C 788,122 886,130 916,174 C 938,208 912,258 846,262 C 782,266 716,244 708,202 C 702,174 712,158 730,148 Z", reqCmd: true, occ: "Ermeniler", cmd: "Kâzım Karabekir" }
+      ];
+
+      const L2_CARDS = [
+        { id: "occ-ermeni", phase: "occ", target: "dogu", title: "Ermeniler", sub: "Doğu Cephesi", accent: "#6d28d9", badge: "İşgalci" },
+        { id: "occ-fransiz", phase: "occ", target: "guney", title: "Fransızlar", sub: "Maraş · Antep · Urfa", accent: "#1d4ed8", badge: "İşgalci" },
+        { id: "occ-italyan", phase: "occ", target: "antalya", title: "İtalyanlar", sub: "Antalya-Burdur çevresi", accent: "#b45309", badge: "İşgalci" },
+        { id: "occ-yunan", phase: "occ", target: "bati", title: "Yunanlılar", sub: "Batı · İzmir çevresi", accent: "#b91c1c", badge: "İşgalci" },
+        { id: "cmd-dogu", phase: "cmd", target: "dogu", title: "Kâzım Karabekir", sub: "15. Kolordu Komutanı", accent: "#047857", badge: "Komutan" },
+        { id: "cmd-guney", phase: "cmd", target: "guney", title: "Kuvâ-yı Millîye", sub: "Halkın direniş birlikleri", accent: "#047857", badge: "Birlik" },
+        { id: "cmd-bati", phase: "cmd", target: "bati", title: "Albay İsmet Bey ve Atatürk", sub: "Düzenli ordu komutanları", accent: "#047857", badge: "Komutanlar" }
+      ];
+
+      const L3_HEROES = [
+        { id: "izmir", city: "İzmir", name: "Hasan Tahsin", clue: "İzmir'de Yunanlılara ilk kurşunu attı", x: 122, y: 266, dx: -16, dy: -22, anchor: "end" },
+        { id: "aydin", city: "Aydın", name: "Yörük Ali Efe", clue: "Aydın'da ilk Kuvayımilliye teşkilatını kurdu", x: 168, y: 325, dx: 0, dy: 34, anchor: "middle" },
+        { id: "kastamonu", city: "Kastamonu-İnebolu", name: "Şerife Bacı", clue: "Kastamonu-İnebolu arası cephane taşıdı", x: 432, y: 100, dx: 0, dy: -28, anchor: "middle" },
+        { id: "osmaniye", city: "Osmaniye", name: "Tayyar Rahmiye", clue: "Osmaniye'de gönüllü savaştı", x: 526, y: 372, dx: -14, dy: 36, anchor: "end" },
+        { id: "maras", city: "Maraş", name: "Sütçü İmam", clue: "Maraş'ta düşmana ilk kurşunu attı", x: 586, y: 310, dx: -8, dy: -28, anchor: "middle" },
+        { id: "antep", city: "Antep", name: "Şahin Bey", clue: "Antep savunmasında yolu kapattı", x: 616, y: 368, dx: 8, dy: 36, anchor: "middle" },
+        { id: "urfa", city: "Urfa", name: "Ali Saip Bey", clue: "Urfa direnişini yönetti", x: 696, y: 348, dx: 18, dy: -24, anchor: "start" }
+      ];
+
+      const L4_BATTLES = [
+        { id: "inonu1", order: 1, name: "1. İnönü", date: "Ocak 1921", outcome: "win", mapX: 185, mapY: 222 },
+        { id: "inonu2", order: 2, name: "2. İnönü", date: "Mart 1921", outcome: "win", mapX: 235, mapY: 215 },
+        { id: "kutahya", order: 3, name: "Kütahya-Eskişehir", date: "Temmuz 1921", outcome: "loss", mapX: 280, mapY: 245 },
+        { id: "sakarya", order: 4, name: "Sakarya", date: "Ağustos 1921", outcome: "win", mapX: 334, mapY: 214 },
+        { id: "baskomutanlik", order: 5, name: "Başkomutanlık", date: "Ağustos 1922", outcome: "win", mapX: 386, mapY: 196 }
+      ];
+
+      let muted = false;
+      let audioCtx = null;
+      function getCtx() {
+        if (!audioCtx) {
+          const C = window.AudioContext || window.webkitAudioContext;
+          if (C) audioCtx = new C();
+        }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+        return audioCtx;
+      }
+      function tone(freq, t, d, type, gainPeak, endFreq) {
+        if (muted) return;
+        const c = getCtx(); if (!c) return;
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
+        if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, t + d);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(gainPeak || 0.16, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.02);
+      }
+      const sfxOk = () => { const c = getCtx(); if (!c || muted) return; const n = c.currentTime; tone(523.25,n,0.18,"triangle",0.18); tone(659.25,n+0.08,0.2,"triangle",0.18); tone(783.99,n+0.16,0.32,"sine",0.2); };
+      const sfxErr = () => { const c = getCtx(); if (!c || muted) return; const n = c.currentTime; tone(290,n,0.16,"sine",0.15,220); tone(220,n+0.12,0.18,"sine",0.13,185); };
+      const sfxWin = () => { const c = getCtx(); if (!c || muted) return; const n = c.currentTime; [[523,0,0.16],[659,0.12,0.16],[784,0.24,0.16],[1046,0.38,0.4],[784,0.56,0.14],[1046,0.7,0.55]].forEach(x=>tone(x[0],n+x[1],x[2],"triangle",0.17)); };
+      const sfxPick = () => { const c = getCtx(); if (!c || muted) return; tone(420,c.currentTime,0.07,"sine",0.09,520); };
+
+      const shuffle = (arr) => { const a = arr.slice(); for (let i=a.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+
+      const state = {
+        level: 1, screen: "MENU", completed: {},
+        l1Order: [], l1Placed: {},
+        l2OccOrder: [], l2CmdOrder: [], l2Occ: {}, l2Cmd: {},
+        l3Order: [], l3Placed: {},
+        l4Order: [], l4Battles: {}, l4Outcomes: {},
+        selected: null, hoverId: null, drag: null
+      };
+      try { state.completed = JSON.parse(localStorage.getItem("mm_done_v1") || "{}"); } catch {}
+
+      const $ = (id) => document.getElementById(id);
+      let toastTimer = null;
+      function toast(msg, type) {
+        const el = $("toastEl");
+        el.textContent = msg;
+        el.className = "toast " + (type === "ok" ? "toast-ok" : "toast-err");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add("hidden"), 2500);
+      }
+
+      function burst(x, y) {
+        const w = document.createElement("div");
+        w.className = "burst-wrap";
+        w.style.left = x + "px"; w.style.top = y + "px";
+        w.innerHTML = `<div class="burst-check">✓</div>` +
+          [[-52,-40],[0,-62],[52,-38],[-60,12],[60,12],[-30,44],[30,44]]
+            .map(([dx,dy])=>`<span class="burst-star" style="--dx:${dx}px;--dy:${dy}px">★</span>`).join("");
+        document.body.appendChild(w);
+        setTimeout(()=>w.remove(), 750);
+      }
+
+      function launchConfetti(on) {
+        const layer = $("confettiLayer");
+        if (!on) { layer.classList.add("hidden"); layer.innerHTML = ""; return; }
+        const colors = ["#e30a17","#eab308","#059669","#0284c7","#f97316","#ffffff"];
+        layer.innerHTML = Array.from({length:64}, (_,i)=>
+          `<span class="confetti-piece" style="left:${(i*1.56)%100}%;width:${i%3?9:12}px;height:${i%2?9:16}px;background:${colors[i%colors.length]};border-radius:${i%4?'2px':'50%'};animation-duration:${2.3+(i%6)*0.25}s;animation-delay:${(i%16)*0.08}s"></span>`
+        ).join("");
+        layer.classList.remove("hidden");
+      }
+
+      function svgFlag(x, y, scale) {
+        return `<g transform="translate(${x},${y}) scale(${scale||0.95})" pointer-events="none">
+          <ellipse cx="0" cy="4" rx="14" ry="4" fill="rgba(15,23,42,.22)"/>
+          <line x1="0" y1="3" x2="0" y2="-50" stroke="#475569" stroke-width="3.2" stroke-linecap="round"/>
+          <circle cx="0" cy="-52" r="3" fill="#eab308" stroke="#92400e" stroke-width="1"/>
+          <g class="flag-wave">
+            <rect x="1.5" y="-49" width="48" height="32" rx="2" fill="#e30a17" stroke="#b91c1c" stroke-width="1"/>
+            <circle cx="20.5" cy="-33" r="9" fill="#fff"/>
+            <circle cx="23.2" cy="-33" r="7.2" fill="#e30a17"/>
+            <polygon points="33.5,-37.5 34.8,-34.1 38.4,-33.9 35.6,-31.6 36.5,-28.1 33.5,-30.1 30.5,-28.1 31.4,-31.6 28.6,-33.9 32.2,-34.1" fill="#fff" transform="rotate(-14 33.5 -33)"/>
+          </g>
+        </g>`;
+      }
+
+      function renderMenu() {
+        $("menuGrid").innerHTML = LEVELS.map(l => {
+          const done = !!state.completed[l.id];
+          const col = done ? "#059669" : l.color;
+          const drk = done ? "#047857" : l.dark;
+          return `<button type="button" class="level-card" data-start="${l.id}" style="border-color:${col};box-shadow:0 6px 0 ${drk}">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start">
+              <div class="level-num" style="background:${col}">${done ? "✓" : l.id}</div>
+              <span style="font-weight:800;color:#64748b;font-size:14px">${done ? "Tamamlandı · Tekrar oyna" : "Bölüm " + l.id}</span>
+            </div>
+            <div><h2>${l.title}</h2><p>${l.sub}</p></div>
+            <div class="level-cta" style="color:${drk}">Oyuna Başla →</div>
+          </button>`;
+        }).join("");
+        $("menuGrid").querySelectorAll("[data-start]").forEach(btn => {
+          btn.onclick = () => startLevel(Number(btn.dataset.start));
+        });
+      }
+
+      function startLevel(lvl) {
+        sfxPick();
+        state.level = lvl; state.screen = "PLAY"; state.selected = null; state.hoverId = null; state.drag = null;
+        state.l1Order = shuffle(L1_STOPS); state.l1Placed = {};
+        state.l2OccOrder = shuffle(L2_CARDS.filter(c=>c.phase==="occ"));
+        state.l2CmdOrder = shuffle(L2_CARDS.filter(c=>c.phase==="cmd"));
+        state.l2Occ = {}; state.l2Cmd = {};
+        state.l3Order = shuffle(L3_HEROES); state.l3Placed = {};
+        state.l4Order = shuffle(L4_BATTLES); state.l4Battles = {}; state.l4Outcomes = {};
+        launchConfetti(false);
+        $("victoryModal").classList.add("hidden");
+        $("menuView").classList.add("hidden");
+        $("gameView").classList.remove("hidden");
+        $("btnMenu").classList.remove("hidden");
+        $("btnReset").classList.remove("hidden");
+        $("progressText").classList.remove("hidden");
+        $("headerTitle").textContent = LEVELS[lvl-1].title;
+        $("mapBox").classList.toggle("compact", lvl === 4);
+        renderGame();
+      }
+
+      function goMenu() {
+        state.screen = "MENU"; state.selected = null; state.drag = null;
+        launchConfetti(false);
+        $("victoryModal").classList.add("hidden");
+        $("gameView").classList.add("hidden");
+        $("menuView").classList.remove("hidden");
+        $("btnMenu").classList.add("hidden");
+        $("btnReset").classList.add("hidden");
+        $("progressText").classList.add("hidden");
+        $("headerTitle").textContent = "Millî Mücadele Harita Oyunu";
+        renderMenu();
+      }
+
+      function finishLevel() {
+        state.completed[state.level] = true;
+        try { localStorage.setItem("mm_done_v1", JSON.stringify(state.completed)); } catch {}
+        $("victoryText").textContent = `"${LEVELS[state.level-1].title}" bölümünü başarıyla tamamladın!`;
+        $("btnNextLevel").classList.toggle("hidden", state.level >= 4);
+        $("victoryModal").classList.remove("hidden");
+        launchConfetti(true);
+        sfxWin();
+      }
+
+      function renderMap() {
+        const l = state.level;
+        const l2Phase = Object.keys(state.l2Occ).length === 4 ? "cmd" : "occ";
+        let overlay = "";
+        if (l === 1) {
+          const d = L1_STOPS.map((s,i)=>`${i===0?"M":"L"} ${s.x} ${s.y}`).join(" ");
+          overlay += `<path d="${d}" fill="none" stroke="#0284c7" stroke-width="4.5" stroke-dasharray="11 10" stroke-linecap="round" opacity=".8" pointer-events="none"/>`;
+          L1_STOPS.forEach((s,i)=>{
+            if (i>0 && state.l1Placed[L1_STOPS[i-1].id] && state.l1Placed[s.id]) {
+              const p = L1_STOPS[i-1];
+              overlay += `<line x1="${p.x}" y1="${p.y}" x2="${s.x}" y2="${s.y}" stroke="#059669" stroke-width="5.5" stroke-linecap="round" pointer-events="none"/>`;
+            }
+          });
+          L1_STOPS.forEach(s=>{
+            const ok = !!state.l1Placed[s.id];
+            const hov = state.hoverId === s.id && !ok;
+            overlay += `<g data-drop-id="${s.id}" style="cursor:${ok?'default':'pointer'}">
+              <circle cx="${s.x}" cy="${s.y}" r="36" fill="transparent"/>
+              ${hov ? `<circle cx="${s.x}" cy="${s.y}" r="30" fill="rgba(2,132,199,.25)" stroke="#0284c7" stroke-width="3.5"/>` : ""}
+              <circle cx="${s.x}" cy="${s.y}" r="22" fill="${ok?'#059669':'#0284c7'}" stroke="#fff" stroke-width="4"/>
+              <text x="${s.x}" y="${s.y+7}" text-anchor="middle" font-size="20" font-weight="800" fill="#fff" pointer-events="none">${ok?"✓":s.order}</text>
+              <text x="${s.x+s.dx}" y="${s.y+s.dy}" text-anchor="${s.anchor}" font-size="15" font-weight="800" fill="${ok?'#065f46':'#0f172a'}" stroke="#fdf8ec" stroke-width="5" paint-order="stroke fill" pointer-events="none">${s.order}. ${s.city}</text>
+              ${ok ? `<text x="${s.x+s.dx}" y="${s.y+s.dy+16}" text-anchor="${s.anchor}" font-size="11.5" font-weight="700" fill="#047857" stroke="#fdf8ec" stroke-width="4" paint-order="stroke fill" pointer-events="none">${s.event}</text>` : ""}
+            </g>`;
+          });
+        } else if (l === 2) {
+          L2_ZONES.forEach(z=>{
+            const hasOcc = !!state.l2Occ[z.id];
+            const hasCmd = !!state.l2Cmd[z.id];
+            const lib = z.reqCmd ? hasCmd : (hasOcc && l2Phase === "cmd");
+            const canDrop = (l2Phase==="occ" && !hasOcc) || (l2Phase==="cmd" && z.reqCmd && !hasCmd);
+            const hov = state.hoverId === z.id && canDrop;
+            overlay += `<g data-drop-id="${z.id}" style="cursor:${canDrop?'pointer':'default'}">
+              <path d="${z.path}" fill="${lib?'rgba(5,150,105,.28)':(hov?'rgba(220,38,38,.34)':z.fill)}" stroke="${lib?'#047857':z.stroke}" stroke-width="${hov?5:3}" stroke-dasharray="${lib?'none':'10 6'}"/>
+              <text x="${z.cx}" y="${lib?z.cy+30:(hasOcc?z.cy+26:z.cy-2)}" text-anchor="middle" font-size="16" font-weight="800" fill="#0f172a" stroke="#fff" stroke-width="5" paint-order="stroke fill" pointer-events="none">${z.name}</text>
+              ${(!hasOcc&&!lib)?`<text x="${z.cx}" y="${z.cy+18}" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b" stroke="#fff" stroke-width="4" paint-order="stroke fill" pointer-events="none">${z.sub}</text>`:""}
+              ${(hasOcc&&!lib)?`<g pointer-events="none"><circle cx="${z.cx}" cy="${z.cy-14}" r="22" fill="#fee2e2" stroke="#b91c1c" stroke-width="3"/><text x="${z.cx}" y="${z.cy-7}" text-anchor="middle" font-size="22">⚔️</text><text x="${z.cx}" y="${z.cy+44}" text-anchor="middle" font-size="13" font-weight="800" fill="#991b1b" stroke="#fff" stroke-width="4" paint-order="stroke fill">İşgalci: ${z.occ}</text></g>`:""}
+              ${lib?`<g pointer-events="none">${svgFlag(z.cx-18, z.cy+6, 0.95)}<text x="${z.cx}" y="${z.cy+47}" text-anchor="middle" font-size="12.5" font-weight="800" fill="#065f46" stroke="#fff" stroke-width="4" paint-order="stroke fill">${z.reqCmd?z.cmd:z.note}</text></g>`:""}
+            </g>`;
+          });
+        } else if (l === 3) {
+          L3_HEROES.forEach(h=>{
+            const ok = !!state.l3Placed[h.id];
+            const hov = state.hoverId === h.id && !ok;
+            overlay += `<g data-drop-id="${h.id}" style="cursor:${ok?'default':'pointer'}">
+              <circle cx="${h.x}" cy="${h.y}" r="36" fill="transparent"/>
+              ${hov?`<circle cx="${h.x}" cy="${h.y}" r="28" fill="rgba(5,150,105,.25)" stroke="#047857" stroke-width="3.5"/>`:""}
+              <circle cx="${h.x}" cy="${h.y}" r="17" fill="${ok?'#059669':'#dc2626'}" stroke="#fff" stroke-width="3.5"/>
+              <text x="${h.x}" y="${h.y+6}" text-anchor="middle" font-size="16" font-weight="800" fill="#fff" pointer-events="none">${ok?"★":"•"}</text>
+              <text x="${h.x+h.dx}" y="${h.y+h.dy}" text-anchor="${h.anchor}" font-size="14.5" font-weight="800" fill="${ok?'#065f46':'#0f172a'}" stroke="#fdf8ec" stroke-width="5" paint-order="stroke fill" pointer-events="none">${h.city}</text>
+              ${ok?`<text x="${h.x+h.dx}" y="${h.y+h.dy+16}" text-anchor="${h.anchor}" font-size="12.5" font-weight="800" fill="#b91c1c" stroke="#fff" stroke-width="4" paint-order="stroke fill" pointer-events="none">${h.name}</text>`:""}
+            </g>`;
+          });
+        } else {
+          overlay += `<path d="M 110,180 C 175,148 395,142 435,195 C 455,228 422,284 328,286 C 218,288 118,274 102,226 C 95,204 98,190 110,180 Z" fill="rgba(217,119,6,.16)" stroke="#d97706" stroke-width="2.5" stroke-dasharray="8 6"/>`;
+          overlay += `<line x1="168" y1="226" x2="386" y2="196" stroke="#b45309" stroke-width="4" stroke-dasharray="9 8"/>`;
+          overlay += `<circle cx="420" cy="192" r="14" fill="#dc1424" stroke="#fff" stroke-width="3"/><text x="420" y="197" text-anchor="middle" font-size="13" fill="#fff" font-weight="800">★</text><text x="440" y="197" font-size="15" font-weight="800" fill="#991b1b" stroke="#fdf8ec" stroke-width="4" paint-order="stroke fill">ANKARA</text>`;
+          L4_BATTLES.forEach(b=>{
+            const ok = !!state.l4Battles[b.order];
+            const out = state.l4Outcomes[b.order];
+            const fill = out ? (out==="win"?"#059669":"#d97706") : (ok?"#0284c7":"#fff");
+            overlay += `<circle cx="${b.mapX}" cy="${b.mapY}" r="16" fill="${fill}" stroke="${ok||out?'#fff':'#b45309'}" stroke-width="3.5"/>
+              <text x="${b.mapX}" y="${b.mapY+6}" text-anchor="middle" font-size="15" font-weight="800" fill="${ok||out?'#fff':'#b45309'}">${out?(out==='win'?'😊':'😥'):b.order}</text>
+              ${ok?`<text x="${b.mapX}" y="${b.order%2===0?b.mapY-22:b.mapY+32}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a" stroke="#fdf8ec" stroke-width="4" paint-order="stroke fill">${b.name}</text>`:""}`;
+          });
+          overlay += `<text x="255" y="330" text-anchor="middle" font-size="16" font-weight="800" fill="#92400e" stroke="#fdf8ec" stroke-width="4" paint-order="stroke fill">Batıdan Ankara'ya 5 Büyük Savaş</text>`;
+        }
+
+        $("mapSvg").innerHTML = `
+          <defs>
+            <linearGradient id="landG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fdf8ec"/><stop offset="100%" stop-color="#f2e6c9"/></linearGradient>
+          </defs>
+          <rect width="1000" height="490" fill="#d6ebf7"/>
+          <text x="520" y="40" text-anchor="middle" font-size="15" font-weight="700" letter-spacing="0.22em" fill="#477a9b" opacity=".75">KARADENİZ</text>
+          <text x="46" y="274" text-anchor="middle" font-size="15" font-weight="700" letter-spacing="0.22em" fill="#477a9b" opacity=".75" transform="rotate(-90 46 274)">EGE DENİZİ</text>
+          <text x="355" y="460" text-anchor="middle" font-size="15" font-weight="700" letter-spacing="0.22em" fill="#477a9b" opacity=".75">AKDENİZ</text>
+          <path d="${THRACE_PATH}" fill="url(#landG)" stroke="#2a5876" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="${ANATOLIA_PATH}" fill="url(#landG)" stroke="#2a5876" stroke-width="2.8" stroke-linejoin="round"/>
+          <g fill="#a6d4ed" stroke="#4f89ad" stroke-width="1.2"><path d="${TUZ_GOLU}"/><path d="${VAN_GOLU}"/><path d="${BEYSEHIR}"/></g>
+          ${overlay}
+        `;
+
+        $("mapSvg").querySelectorAll("[data-drop-id]").forEach(el => {
+          el.addEventListener("click", (e) => {
+            if (!state.selected) return;
+            evaluateDrop(state.selected, el.getAttribute("data-drop-id"), e.clientX, e.clientY);
+          });
+        });
+      }
+
+      function renderGame() {
+        const l = state.level;
+        const l2Phase = Object.keys(state.l2Occ).length === 4 ? "cmd" : "occ";
+        const l4Phase = Object.keys(state.l4Battles).length === 5 ? "out" : "bat";
+
+        let done=0, total=7, instr="";
+        if (l===1) { done=Object.keys(state.l1Placed).length; total=7; instr="Kartları haritadaki doğru numaralı şehre sürükle (veya dokunup seç)."; }
+        else if (l===2) { done=Object.keys(state.l2Occ).length+Object.keys(state.l2Cmd).length; total=7; instr = l2Phase==="occ" ? "1. Aşama: İşgalci devlet kartlarını doğru cepheye yerleştir." : "2. Aşama: Komutanları cephelere sürükle, Türk Bayrağını dalgalandır!"; }
+        else if (l===3) { done=Object.keys(state.l3Placed).length; total=7; instr="Kahramanların ipuçlarını oku ve onları mücadele ettikleri şehre uğurla."; }
+        else { done=Object.keys(state.l4Battles).length+Object.keys(state.l4Outcomes).length; total=10; instr = l4Phase==="bat" ? "1. Aşama: Savaşları batıdan Ankara'ya doğru sırayla yerleştir." : "2. Aşama: Kazandığımız savaşlara gülen, geri çekildiğimize üzgün yüz koy."; }
+
+        $("progressText").textContent = `${done}/${total}`;
+        $("instructionText").textContent = instr;
+        renderMap();
+
+        // Level 4 timeline
+        const tl = $("timelineBox");
+        if (l === 4) {
+          tl.classList.remove("hidden");
+          tl.innerHTML = L4_BATTLES.map((b, idx) => {
+            const placedB = L4_BATTLES.find(x => x.id === state.l4Battles[b.order]);
+            const out = state.l4Outcomes[b.order];
+            const bDrop = "bslot-" + b.order, oDrop = "oslot-" + b.order;
+            return `<div class="tl-col">
+              <div class="tl-slot ${placedB?'filled':''} ${state.hoverId===bDrop?'hover':''}" data-drop-id="${bDrop}">
+                <small>${idx===0?"1. (Batı)":idx===4?"5. (Ankara)":b.order+". Durak"}</small>
+                <span>${placedB ? placedB.name : "Savaş bırak"}</span>
+              </div>
+              <div class="tl-face ${out?out:(l4Phase==='out'?'':'disabled')} ${state.hoverId===oDrop?'hover':''}" data-drop-id="${oDrop}">
+                ${out ? (out==="win"?"😊":"😥") : (l4Phase==="out"?"?":"—")}
+              </div>
+            </div>`;
+          }).join("");
+          tl.querySelectorAll("[data-drop-id]").forEach(el=>{
+            el.addEventListener("click", (e)=>{
+              if (!state.selected) return;
+              evaluateDrop(state.selected, el.getAttribute("data-drop-id"), e.clientX, e.clientY);
+            });
+          });
+        } else {
+          tl.classList.add("hidden");
+        }
+
+        // Card Tray
+        const tray = $("tray");
+        let cards = [];
+        if (l === 1) {
+          cards = state.l1Order.filter(s=>!state.l1Placed[s.id]).map(s=>({ id: s.id, kind: "l1", target: s.id, title: `${s.order}. ${s.city}`, sub: s.event, accent: "#0284c7", bg: "#f0f9ff" }));
+        } else if (l === 2) {
+          const list = l2Phase === "occ" ? state.l2OccOrder.filter(c=>!state.l2Occ[c.target]) : state.l2CmdOrder.filter(c=>!state.l2Cmd[c.target]);
+          cards = list.map(c=>({ id: c.id, kind: "l2", target: c.target, title: c.title, sub: c.sub, badge: c.badge, accent: c.accent, bg: "#fff" }));
+        } else if (l === 3) {
+          cards = state.l3Order.filter(h=>!state.l3Placed[h.id]).map(h=>({ id: h.id, kind: "l3", target: h.id, title: h.name, sub: h.clue, accent: "#059669", bg: "#ecfdf5" }));
+        } else if (l4Phase === "bat") {
+          const used = new Set(Object.values(state.l4Battles));
+          cards = state.l4Order.filter(b=>!used.has(b.id)).map(b=>({ id: b.id, kind: "l4b", target: "bslot-"+b.order, title: b.name, sub: b.date, accent: "#d97706", bg: "#fffbeb" }));
+        } else {
+          const wLeft = 4 - Object.values(state.l4Outcomes).filter(v=>v==="win").length;
+          const lLeft = 1 - Object.values(state.l4Outcomes).filter(v=>v==="loss").length;
+          if (wLeft > 0) cards.push({ id: "face-win", kind: "l4o", outcome: "win", emoji: "😊", title: "Kazandık!", sub: "Kalan: " + wLeft, accent: "#059669", bg: "#ecfdf5", face: true });
+          if (lLeft > 0) cards.push({ id: "face-loss", kind: "l4o", outcome: "loss", emoji: "😥", title: "Geri Çekildik", sub: "Kalan: " + lLeft, accent: "#d97706", bg: "#fffbeb", face: true });
+        }
+
+        if (cards.length === 0) {
+          tray.innerHTML = `<div style="font-size:22px;font-weight:800;color:#047857;display:flex;align-items:center;">★ Bölüm tamamlandı!</div>`;
+        } else {
+          tray.innerHTML = cards.map(c => {
+            const sel = state.selected && state.selected.id === c.id;
+            return `<div class="card ${c.face?'card-face':''} ${sel?'selected':''}" data-card-id="${c.id}" style="border-color:${c.accent};box-shadow:0 4px 0 ${c.accent};background:${c.bg}">
+              ${c.face ? `<span style="font-size:36px">${c.emoji}</span><div><div class="card-title">${c.title}</div><div class="card-sub">${c.sub}</div></div>` : `
+              ${c.badge ? `<div class="card-badge" style="color:${c.accent}">${c.badge}</div>` : ""}
+              <div class="card-title">${c.title}</div>
+              <div class="card-sub">${c.sub}</div>`}
+            </div>`;
+          }).join("");
+
+          tray.querySelectorAll("[data-card-id]").forEach((el, idx) => {
+            el.addEventListener("pointerdown", (e) => {
+              if (e.button !== 0 && e.pointerType === "mouse") return;
+              e.preventDefault();
+              sfxPick();
+              const item = cards[idx];
+              state.drag = { item, el, sx: e.clientX, sy: e.clientY, moved: false };
+            });
+          });
+        }
+      }
+
+      function findDrop(x, y) {
+        const els = document.elementsFromPoint(x, y);
+        for (const el of els) {
+          const hit = el.closest && el.closest("[data-drop-id]");
+          if (hit) return hit.getAttribute("data-drop-id");
+        }
+        return null;
+      }
+
+      function shakeCard(id) {
+        const el = document.querySelector(`[data-card-id="${id}"]`);
+        if (el) { el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
+      }
+
+      function evaluateDrop(item, dropId, x, y) {
+        const l2Phase = Object.keys(state.l2Occ).length === 4 ? "cmd" : "occ";
+        if (item.kind === "l1") {
+          if (state.l1Placed[dropId]) return;
+          if (dropId === item.target) {
+            state.l1Placed[dropId] = true; state.selected = null; sfxOk(); burst(x, y); toast("Harika! Doğru durak!", "ok"); renderGame();
+            if (Object.keys(state.l1Placed).length === 7) setTimeout(finishLevel, 600);
+          } else { sfxErr(); shakeCard(item.id); toast("Tekrar dene! Karttaki numaraya bak.", "err"); }
+        } else if (item.kind === "l2") {
+          if (l2Phase === "occ") {
+            if (state.l2Occ[dropId]) return;
+            if (dropId === item.target) {
+              state.l2Occ[dropId] = true; state.selected = null; sfxOk(); burst(x, y);
+              toast(Object.keys(state.l2Occ).length===4 ? "Şimdi komutanları cephelere gönder!" : "Çok güzel!", "ok");
+              renderGame();
+            } else { sfxErr(); shakeCard(item.id); toast("Hangi bölgede olduğunu tekrar düşün.", "err"); }
+          } else {
+            const z = L2_ZONES.find(k=>k.id===dropId);
+            if (!z || !z.reqCmd || state.l2Cmd[dropId]) return;
+            if (dropId === item.target) {
+              state.l2Cmd[dropId] = true; state.selected = null; sfxOk(); burst(x, y); toast("Yaşasın! " + z.name + " kurtuldu!", "ok"); renderGame();
+              if (Object.keys(state.l2Cmd).length === 3) setTimeout(finishLevel, 700);
+            } else { sfxErr(); shakeCard(item.id); toast("Bu komutan başka cephede savaştı.", "err"); }
+          }
+        } else if (item.kind === "l3") {
+          if (state.l3Placed[dropId]) return;
+          if (dropId === item.target) {
+            state.l3Placed[dropId] = true; state.selected = null; sfxOk(); burst(x, y); toast("Bravo! " + item.title, "ok"); renderGame();
+            if (Object.keys(state.l3Placed).length === 7) setTimeout(finishLevel, 600);
+          } else { sfxErr(); shakeCard(item.id); toast("Tekrar dene! İpucunu dikkatle oku.", "err"); }
+        } else if (item.kind === "l4b") {
+          const slot = dropId.replace("bslot-", "");
+          if (!["1","2","3","4","5"].includes(slot) || state.l4Battles[slot]) return;
+          if (dropId === item.target) {
+            state.l4Battles[slot] = item.id; state.selected = null; sfxOk(); burst(x, y);
+            toast(Object.keys(state.l4Battles).length===5 ? "Şimdi gülen ve üzgün yüzleri koy!" : "Süper sıralama!", "ok"); renderGame();
+          } else { sfxErr(); shakeCard(item.id); toast("Sırayı kontrol et! 1. İnönü ile başla.", "err"); }
+        } else if (item.kind === "l4o") {
+          const slot = dropId.replace("oslot-", "");
+          const b = L4_BATTLES.find(k=>String(k.order)===slot);
+          if (!b || state.l4Outcomes[slot]) return;
+          if (b.outcome === item.outcome) {
+            state.l4Outcomes[slot] = item.outcome; sfxOk(); burst(x, y); toast(b.name + " eşleşti!", "ok");
+            const wLeft = 4 - Object.values(state.l4Outcomes).filter(v=>v==="win").length;
+            const lLeft = 1 - Object.values(state.l4Outcomes).filter(v=>v==="loss").length;
+            if ((item.outcome==="win"&&wLeft===0)||(item.outcome==="loss"&&lLeft===0)) state.selected = null;
+            renderGame();
+            if (Object.keys(state.l4Outcomes).length === 5) setTimeout(finishLevel, 600);
+          } else {
+            sfxErr(); shakeCard(item.id);
+            toast(b.outcome==="loss" ? "Bu savaşta geri çekildik. Üzgün yüzü dene!" : "Bu savaşı kazandık! Gülen yüzü dene!", "err");
+          }
+        }
+      }
+
+      window.addEventListener("pointermove", (e) => {
+        if (!state.drag) return;
+        e.preventDefault();
+        const dist = Math.hypot(e.clientX - state.drag.sx, e.clientY - state.drag.sy);
+        if (!state.drag.moved && dist > 6) {
+          state.drag.moved = true;
+          state.drag.el.classList.add("dragging");
+          const c = state.drag.item;
+          $("ghostLayer").innerHTML = `<div id="dragGhost" class="ghost" style="border-color:${c.accent}">
+            ${c.face ? `<div style="font-size:32px">${c.emoji}</div>` : ""}<div class="card-title">${c.title}</div>
+            ${(!c.face && c.sub) ? `<div class="card-sub">${c.sub}</div>` : ""}
+          </div>`;
+        }
+        if (state.drag.moved) {
+          const g = $("dragGhost");
+          if (g) { g.style.left = e.clientX + "px"; g.style.top = e.clientY + "px"; }
+          const hit = findDrop(e.clientX, e.clientY);
+          if (hit !== state.hoverId) {
+            state.hoverId = hit;
+            if (state.level === 4) renderGame(); else renderMap();
+          }
+        }
+      }, { passive: false });
+
+      window.addEventListener("pointerup", (e) => {
+        if (!state.drag) return;
+        const d = state.drag; state.drag = null;
+        d.el.classList.remove("dragging");
+        $("ghostLayer").innerHTML = "";
+        const dropId = findDrop(e.clientX, e.clientY);
+        state.hoverId = null;
+        if (d.moved) {
+          if (dropId) evaluateDrop(d.item, dropId, e.clientX, e.clientY);
+          else renderGame();
+        } else {
+          state.selected = (state.selected && state.selected.id === d.item.id) ? null : d.item;
+          renderGame();
+        }
+      });
+
+      window.addEventListener("pointercancel", () => {
+        if (!state.drag) return;
+        state.drag.el.classList.remove("dragging");
+        state.drag = null;
+        state.hoverId = null;
+        $("ghostLayer").innerHTML = "";
+        renderGame();
+      });
+
+      $("btnMenu").onclick = goMenu;
+      $("btnModalMenu").onclick = goMenu;
+      $("btnReset").onclick = () => startLevel(state.level);
+      $("btnReplay").onclick = () => startLevel(state.level);
+      $("btnNextLevel").onclick = () => startLevel(state.level + 1);
+      $("btnMute").onclick = () => { muted = !muted; $("btnMute").textContent = muted ? "🔇" : "🔊"; };
+      $("btnFs").onclick = () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(()=>{});
+        else document.exitFullscreen?.().catch(()=>{});
+      };
+      document.addEventListener("fullscreenchange", () => {
+        $("btnFs").textContent = document.fullscreenElement ? "Tam Ekrandan Çık" : "Tam Ekran";
+      });
+
+      renderMenu();
+    })();
+  </script>
+</body>
+</html>

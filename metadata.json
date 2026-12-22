@@ -1,0 +1,6 @@
+{
+  "name": "Millî Mücadele Harita Oyunu",
+  "description": "İlkokul 4. sınıf öğrencileri için akıllı tahta uyumlu, etkileşimli Millî Mücadele harita oyunu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
